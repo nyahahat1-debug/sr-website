@@ -181,6 +181,47 @@ async function fillValid(page) {
     await p.screenshot({ path: path.join(OUT, 'analysis-card.png'), scale: 'css' });
     await p.close();
   }
+  // ── E. 메인에서 신청서까지 (문의는 전송하지 않음)
+  console.log('E. 모바일 메뉴·자가진단·바로가기');
+  {
+    const p = await ctx.newPage();
+    await p.goto(BASE + 'index.html?nogate&nointro&nowebgl');
+    await p.evaluate(() => scrollTo({ top: 1400, behavior: 'instant' }));
+    // locator.tap()은 고정 헤더를 화면 중앙으로 옮기려고 페이지를 먼저 스크롤한다.
+    const menu = await p.locator('.nav-toggle').boundingBox();
+    await p.touchscreen.tap(menu.x + menu.width / 2, menu.y + menu.height / 2);
+    await p.waitForTimeout(300);
+    const nav = await p.locator('#navLinks').boundingBox();
+    ok(nav && nav.y >= 0 && nav.y + nav.height <= 852, '스크롤한 위치에서 메뉴가 화면 안에 열림');
+    await p.keyboard.press('Escape');
+    ok(await p.evaluate(() => scrollY === 1400), '메뉴 닫은 뒤 스크롤 위치 유지');
+
+    for (const code of ['factory', 'b2', 'highV', 'under500', 'high', 'large']) {
+      await p.locator('#dxForm [data-v="' + code + '"]').tap();
+    }
+    await p.locator('#dxRun').tap();
+    await p.waitForTimeout(1100);
+    const bars = await p.locator('.dx-bfill').evaluateAll(nodes => nodes.map(el =>
+      Math.round(100 * el.getBoundingClientRect().width / el.parentElement.getBoundingClientRect().width)));
+    ok(bars.join() === '86,85,49', '추천 점수에 맞게 막대 표시');
+    await p.locator('#dxResult a').tap();
+    await p.waitForURL('**/contact.html#dx=*');
+    await p.waitForFunction(() => document.querySelector('#form').getBoundingClientRect().top < 110);
+    ok(await p.inputValue('#fld-4') === '공장' && await p.inputValue('#fld-5') === '자가소비 태양광'
+      && await p.inputValue('#fld-6') === '100~500만원', '사업장·추천 분야·자가진단 요금 구간 유지');
+    const memo = await p.inputValue('#fld-7');
+    ok(['86점', '산업용 고압(을)', '500kW 미만', '낮 시간 사용 많음', '지붕·부지 넓음'].every(t => memo.includes(t))
+      && !await p.inputValue('#fldCalc'), '진단 조건·결과를 계산기 데이터와 분리');
+    await p.goto(BASE + 'analysis.html');
+    await p.locator('.ph-cta a[href="#calculator"]').tap();
+    await p.waitForFunction(() => document.querySelector('#calculator').getBoundingClientRect().top < 110);
+    await p.locator('header a[href="contact.html#form"]').tap();
+    await p.waitForURL('**/contact.html#form');
+    await p.waitForFunction(() => document.querySelector('#fld-1').getBoundingClientRect().top < 300);
+    ok(await p.locator('#fld-1').evaluate(e => e.getBoundingClientRect().top > 65) && !await p.inputValue('#fld-7'),
+      '일반 신청은 첫 칸이 보이고 이전 진단을 가져오지 않음');
+    await p.close();
+  }
   await browser.close();
   console.log(fails ? `\n실패 ${fails}건` : '\n전부 통과');
   process.exit(fails ? 1 : 0);

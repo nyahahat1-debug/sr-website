@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' https://ssl.daumcdn.net https://*.daumcdn.net https://*.kakaocdn.net https://*.kakao.com; style-src 'unsafe-inline' https://*.daumcdn.net https://*.kakaocdn.net https://*.kakao.com; img-src https: data: blob:; font-src https://*.daumcdn.net https://*.kakaocdn.net; connect-src https://*.kakao.com https://*.kakaocdn.net https://*.daumcdn.net https://*.daum.net; frame-src https://*.kakao.com https://*.daum.net; base-uri 'none'; form-action 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' https://*.kakaocdn.net https://*.kakao.com; style-src 'unsafe-inline' https://*.daumcdn.net https://*.kakaocdn.net https://*.kakao.com; img-src https: data: blob:; font-src https://*.daumcdn.net https://*.kakaocdn.net; connect-src https://*.kakao.com https://*.kakaocdn.net https://*.daumcdn.net https://*.daum.net; frame-src https://*.kakao.com https://*.daum.net; base-uri 'none'; form-action 'none'; upgrade-insecure-requests">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
 <meta name="referrer" content="strict-origin-when-cross-origin">
@@ -18,10 +18,10 @@ addEventListener('error', function (e) { try { parent.postMessage({ srMap: 'erro
 <body>
 <!-- 카카오맵 퍼가기(roughmap)는 외부 스크립트를 실행하므로, 문의 폼이 있는 contact.html 에 직접 넣지 않고
      sandbox iframe(이 페이지) 안에서만 실행한다. 쿠키·저장소·상위 문서 접근 없음. ?m=1 전주사무실 / ?m=2 김제사무실 -->
-<script src="https://ssl.daumcdn.net/dmaps/map_js_init/roughmapLoader.js" charset="UTF-8" class="daum_roughmap_loader_script"></script>
+<script src="https://t1.kakaocdn.net/kakaomapweb/roughmap/loader/prod/roughmapLoader.js" charset="UTF-8" class="daum_roughmap_loader_script"></script>
 <script>
 (function () {
-  var maps = { 1: { ts: '1783917539923', key: 'r5rn7ekzft9' }, 2: { ts: '1783917483310', key: 'r5w2qnuwir7' } };
+  var maps = { 1: { ts: '1798029235885', key: '78ay6a7zs5o' }, 2: { ts: '1798029235587', key: '78ay62hn6bm' } };
   var m = maps[/[?&]m=2(&|$)/.test(location.search) ? 2 : 1];
   var el = document.createElement('div');
   el.id = 'daumRoughmapContainer' + m.ts; el.className = 'root_daum_roughmap root_daum_roughmap_landing';

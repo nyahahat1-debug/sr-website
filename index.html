@@ -982,6 +982,50 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%;color-scheme:only light
   .cc-t{font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .fallback-note{bottom:10px}
 }
+.dx-bfill{display:block}
+.dx-rcta .btn{font-size:14px;padding:12px 20px}
+
+/* 첫 장면과 조작 버튼을 상단 메뉴 아래의 실제 화면 높이에 맞춘다. */
+@media(min-width:961px){
+  .stage{top:65px;height:calc(100vh - 65px);height:calc(100dvh - 65px)}
+  .econ{max-height:calc(100dvh - 96px);overflow:auto}
+}
+@media(min-width:961px) and (max-height:830px){
+  .econ{padding:16px 20px}
+  .econ .rh{padding:0 0 10px}
+  .econ .rr{padding:6px 0}
+  .econ .rfoot{padding:0}
+}
+@media(min-width:961px) and (max-height:720px){
+  .ov[data-ov="t1"]{padding-bottom:70px}
+  .scene-text h1{font-size:clamp(34px,7vh,48px)}
+  .trust-bar{margin-top:18px;padding-top:12px}
+}
+@media(max-width:960px) and (min-height:501px) and (max-height:700px){
+  .ov[data-ov="t1"]{padding-bottom:110px}
+  .scene-text h1{font-size:clamp(24px,7.5vw,32px)}
+  .ov[data-ov="t1"] p{font-size:14px;line-height:1.55;margin-top:10px}
+  .st-btns{margin-top:14px;gap:8px}
+  .st-btns .btn,.ov[data-ov="t6"] .st-btns .btn{padding:11px 12px;font-size:13px}
+  .trust-bar{margin-top:16px;padding-top:10px;gap:4px 12px}
+  .trust-note{margin-top:6px}
+  .ov[data-ov="t5"],.ov[data-ov="t6"]{padding-top:20px}
+  .ov-econ,.ov-cta{padding-bottom:104px}
+  .econ{max-height:min(42vh,calc(100dvh - 354px))}
+}
+@media(max-width:960px) and (min-height:701px) and (max-height:800px){
+  .ov[data-ov="t5"],.ov[data-ov="t6"]{padding-top:36px}
+}
+@media(max-width:960px) and (min-height:501px) and (max-height:550px){
+  .hud-hint{display:none}
+  .ov[data-ov="t1"],.ov-econ,.ov-cta{padding-bottom:64px}
+  .trust-bar{margin-top:10px;padding-top:6px}
+}
+@media(max-width:960px) and (max-height:500px){
+  .ov[data-ov="t5"],.ov[data-ov="t6"]{padding-top:8px}
+  .st-ey{margin-bottom:4px}
+  .econ{max-height:calc(100dvh - 214px)}
+}
 </style>
 
 <script type="importmap">{"imports":{"three":"./assets/vendor/three/three.module.js","three/addons/":"./assets/vendor/three/addons/"}}</script>
@@ -1023,7 +1067,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%;color-scheme:only light
       <a href="about.html">회사소개</a>
       <a href="contact.html">문의하기</a>
     </nav>
-    <a href="contact.html" class="btn btn-sky">무료 사업성 진단 신청</a>
+    <a href="contact.html#form" class="btn btn-sky">무료 사업성 진단 신청</a>
     <button class="nav-toggle" type="button" aria-label="메뉴 열기" aria-expanded="false" aria-controls="navLinks"><span></span><span></span><span></span></button>
   </div>
 </header>
@@ -1043,7 +1087,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%;color-scheme:only light
     <div class="ov scene-text" data-ov="t1"><div class="wrap"><div class="ov-in">
             <h1>태양광·전기공사,<br>짓기 전에<br><em>수익부터 계산합니다.</em></h1>
       <p>현장조사와 경제성 분석을 바탕으로 설계·인허가·계통연계·시공·사후관리까지 함께합니다.</p>
-      <div class="st-btns"><a href="contact.html" class="btn btn-sky">무료 사업성 진단 신청</a><button type="button" class="btn btn-ghost-dk" data-goto="2">어떻게 하는지 보기</button></div>
+      <div class="st-btns"><a href="contact.html#form" class="btn btn-sky">무료 사업성 진단 신청</a><button type="button" class="btn btn-ghost-dk" data-goto="2">어떻게 하는지 보기</button></div>
         <div class="trust-bar anim-up" style="--d:.74s">
           <div class="ti"><span class="tl">태양광 시공 완료·진행</span><span class="tn">50MW 이상</span></div>
           <div class="ti"><span class="tl">공사 예정</span><span class="tn">약 40MW</span></div>
@@ -1090,7 +1134,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%;color-scheme:only light
       <div class="st-ey">05 · 다음 단계</div>
       <h2>실제 현장은<br>이렇게 끝났습니다.</h2>
       <p>분석 → 설계 → 시공 → 사후관리까지 수행한 현장을 그대로 보여드립니다. 사업성이 없으면 솔직하게 말씀드립니다.</p>
-      <div class="st-btns"><a href="contact.html" class="btn btn-sky">무료 사업성 진단 신청</a><a href="cases.html" class="btn btn-ghost-dk">전체 프로젝트 보기</a></div>
+      <div class="st-btns"><a href="contact.html#form" class="btn btn-sky">무료 사업성 진단 신청</a><a href="cases.html" class="btn btn-ghost-dk">전체 프로젝트 보기</a></div>
     </div></div></div>
 
     <!-- 경제성 패널 (S5, 데모) -->
@@ -1223,7 +1267,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%;color-scheme:only light
         <h2 id="mkh-h">오늘의 전력 시세</h2>
         <p>전력거래소가 공개하는 SMP(계통한계가격)와 REC 현물시장 가격을 매일 두 번 받아 갱신합니다. 경제성 분석의 발전판매 단가는 이 시세를 기준으로 계산합니다.</p>
       </div>
-      <a href="analysis.html#market" class="btn btn-ghost-dk">시세 기준으로 경제성 계산하기</a>
+      <a href="analysis.html?mode=sell#calculator" class="btn btn-ghost-dk">시세 기준으로 경제성 계산하기</a>
     </div>
     <div id="mkHomeSum"></div>
     <div id="mkHome"></div>
@@ -1282,7 +1326,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%;color-scheme:only light
       </a>
       <a href="case-suejeon.html" class="ccard ccard-wide">
         <div class="cimg" style="display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;padding:14px"><div style="font-family:var(--mono);font-size:9.5px;letter-spacing:.12em;color:var(--sky3)">연간 예상 절감</div><div style="font-family:var(--mono);font-size:28px;font-weight:700;letter-spacing:-.02em;margin-top:5px">약 4,539<span style="font-size:14px">만원</span></div><div style="font-size:11.5px;color:var(--muted-dk);margin-top:5px">고압 → 저압 전환</div></div>
-        <div class="cbody"><div class="ctag">수전합리화 · 전북 완주</div><h3>수전합리화 컨설팅 (분석 완료)</h3><div class="cdata"><div class="cd"><span class="cdk">방법</span><span class="cdv">고압 → 저압 전환</span></div><div class="cd"><span class="cdk">연간 절감액</span><span class="cdv">약 4,539만 원</span></div></div></div>
+        <div class="cbody"><div class="ctag">수전합리화 · 전북 완주</div><h3>수전합리화 컨설팅 (분석 완료)</h3><div class="cdata"><div class="cd"><span class="cdk">방법</span><span class="cdv">고압 → 저압 전환</span></div><div class="cd"><span class="cdk">연간 예상 절감액</span><span class="cdv">약 4,539만 원</span></div></div></div>
       </a>
     </div>
   </div>
@@ -1294,7 +1338,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%;color-scheme:only light
     <h2>우리 현장도 사업성이 있을까요?</h2>
     <p>주소와 연락처만 남겨주시면 분석 결과를 안내해 드립니다.</p>
     <div class="cta-btns">
-      <a href="contact.html" class="btn btn-sky">무료 사업성 진단 신청</a>
+      <a href="contact.html#form" class="btn btn-sky">무료 사업성 진단 신청</a>
     </div>
     <div class="cta-note">영업일 기준 2일 이내 연락드립니다.</div>
     <div class="cta-tel"><span class="cta-tel-k">전화로 바로 묻기</span><a class="cta-tel-n" href="tel:0635448142">063-544-8142</a><span class="cta-tel-s">평일 09:00–18:00 (주말·공휴일 제외)</span></div>
@@ -1324,7 +1368,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%;color-scheme:only light
   </div>
 </footer>
 
-<script src="assets/js/pages/index-main.js"></script>
+<script type="module" src="assets/js/pages/index-main.js"></script>
 <script src="assets/js/pages/nav.js"></script>
 <script type="module" src="assets/js/pages/index-market.js"></script>
 <script type="module" src="assets/js/scene3d/main.js"></script>

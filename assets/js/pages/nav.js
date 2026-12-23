@@ -8,7 +8,8 @@
     header.classList.toggle('nav-open',open);
     btn.setAttribute('aria-expanded',open?'true':'false');
     btn.setAttribute('aria-label',open?'메뉴 닫기':'메뉴 열기');
-    document.body.style.overflow=(open&&mq.matches)?'hidden':'';
+    // body에 별도 스크롤 영역이 생기면 메인 헤더의 sticky 기준이 바뀐다.
+    document.documentElement.style.overflowY=(open&&mq.matches)?'hidden':'';
   }
   btn.addEventListener('click',function(e){e.stopPropagation();setOpen(!header.classList.contains('nav-open'));});
   nav.addEventListener('click',function(e){if(e.target.closest('a'))setOpen(false);});
