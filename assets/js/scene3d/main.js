@@ -293,7 +293,7 @@ function setMode(m) {
     canvas.style.touchAction = 'pan-y';
     tweenCamera(cameraAt(state.p, reduce), 800, () => { state.pDirty = true; });
     state.pDirty = true;
-    hint.textContent = '스크롤하면 장면이 진행됩니다 · 탐색 모드에서 직접 돌려볼 수 있습니다';
+    hint.textContent = '아래로 내리면 설치 과정을 볼 수 있습니다.';
   }
   state.needs = true;
 }
@@ -394,7 +394,7 @@ function fillEconomics() {
   if (SITE) return fillSiteEconomics(e);
   const f = (n, d = 0) => n.toLocaleString('ko-KR', { minimumFractionDigits: d, maximumFractionDigits: d });
   const krw = n => { const man = Math.round(n / 10000); return man >= 10000 ? `${Math.floor(man / 10000)}억 ${f(man % 10000)}` : f(man); };
-  const note = $('#noteModules'); if (note) note.textContent = `* 모듈 ${moduleSpec(factory.moduleCount)}. 발전량·절감액은 데모 가정값 기준`;
+  const note = $('#noteModules'); if (note) note.textContent = `* 모듈 ${moduleSpec(factory.moduleCount)}. 발전량·절감액은 예시 조건 기준`;
   $('#ecoRows').innerHTML = `
     <div class="rr"><span class="rk">설치 모듈</span><span class="rv">${e.moduleCount}<span class="u">장</span></span></div>
     <div class="rr"><span class="rk">설치 용량</span><span class="rv">${f(e.kw, 1)}<span class="u">kW</span></span></div>
@@ -402,7 +402,7 @@ function fillEconomics() {
     <div class="rr hi"><span class="rk">연간 전기요금 절감</span><span class="rv">약 ${krw(e.savingKrw)}<span class="u">만 원</span></span></div>
     <div class="rr"><span class="rk">잉여 전력 판매</span><span class="rv">약 ${krw(e.saleKrw)}<span class="u">만 원</span></span></div>`;
   const calcLink = $('#ecoCalcLink') || Object.assign(document.createElement('a'), { id: 'ecoCalcLink', className: 'btn btn-sky', style: 'margin-top:12px;width:100%;justify-content:center' });
-  calcLink.href = `analysis.html?kw=${Math.round(e.kw)}#calculator`; calcLink.textContent = '이 조건으로 직접 계산해 보기 →';
+  calcLink.href = `analysis.html?kw=${Math.round(e.kw)}#calculator`; calcLink.textContent = '이 용량으로 계산하기';
   if (!calcLink.isConnected) $('#ecoAssump').closest('.rassump').after(calcLink);
   $('#ecoAssump').innerHTML = e.assumptions.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('');
 }
@@ -414,29 +414,29 @@ function fillSiteEconomics(e) {
   const krw = n => { const man = Math.round(n / 10000); return man >= 10000 ? `${Math.floor(man / 10000)}억 ${f(man % 10000)}` : f(man); };
   const panel = $('#ecoRows').closest('.econ');
   const set = (sel, txt) => { const el = panel.querySelector(sel); if (el) el.textContent = txt; };
-  set('.rl', `실제 현장 · ${SITE.completed} 준공`);
-  set('.rt', `${SITE.name} ${f(SITE.capacityKw)} kW`);
-  set('.rtag', '실측 기준');
+  set('.rl', `${SITE.completed} 준공 · ${f(SITE.capacityKw)} kW`);
+  set('.rt', SITE.name);
+  set('.rtag', '현장 사례');
   const tag = panel.querySelector('.rtag'); if (tag) tag.style.cssText = 'color:#166534;background:#DCFCE7;border-color:#86EFAC';
   $('#ecoRows').innerHTML = `
-    <div class="rr"><span class="rk">월 발전량 (실측)</span><span class="rv">${f(Math.round(P.monthGenKwh))}<span class="u">kWh</span></span></div>
+    <div class="rr"><span class="rk">${P.tou.month} 실측 발전량</span><span class="rv">${f(Math.round(P.monthGenKwh))}<span class="u">kWh</span></span></div>
     <div class="rr"><span class="rk">연간 예상 발전량</span><span class="rv">${f(P.annualGenKwh)}<span class="u">kWh</span></span></div>
     <div class="rr"><span class="rk">월 전기요금 절감 (추정)</span><span class="rv">약 ${krw(P.monthSavingKrw)}<span class="u">만 원</span></span></div>
-    <div class="rr hi"><span class="rk">연간 전기요금 절감효과</span><span class="rv">약 ${krw(P.annualSavingKrw)}<span class="u">만 원</span></span></div>
-    <div class="rr"><span class="rk">연간 총 경제적 효과</span><span class="rv">약 ${krw(P.annualTotalKrw)}<span class="u">만 원</span></span></div>`;
+    <div class="rr hi"><span class="rk">연간 예상 절감 효과</span><span class="rv">약 ${krw(P.annualSavingKrw)}<span class="u">만 원</span></span></div>
+    <div class="rr"><span class="rk">연간 예상 경제 효과</span><span class="rv">약 ${krw(P.annualTotalKrw)}<span class="u">만 원</span></span></div>`;
   const ab = panel.querySelector('.rassump b'); if (ab) ab.textContent = '산정 기준';
   $('#ecoAssump').innerHTML = [
     ['요금제', '산업용(을) 고압A 선택Ⅱ'],
-    ['시간대 절감', `경부하 ${f(P.tou.light.kwh)} · 중간 ${f(P.tou.mid.kwh)} · 최대 ${f(P.tou.peak.kwh)} kWh`],
+    ['발전량 배분', `경부하 ${f(P.tou.light.kwh)} · 중간 ${f(P.tou.mid.kwh)} · 최대 ${f(P.tou.peak.kwh)} kWh`],
     ['포함 항목', '기후환경 9원 · 연료비 5원 · 부가세 · 기금'],
     ['자가소비', '전량 (상시 부하 > 발전량)'],
   ].map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('');
-  set('.rfoot', `* 실측 발전량 × 현행 요금(기후환경·연료비·부가세·기금 포함) 기준. 연간 수치는 분석 기준 예상치이며 온실가스 저감가치(연 약 ${P.co2Tons}톤·${krw(P.co2ValueKrw)}만 원)를 총 효과에 포함. 생산량·기상·요금 개정에 따라 달라질 수 있습니다.`);
+  set('.rfoot', `* 월 절감액은 ${P.tou.month} 실측 발전량에 보고서 요금을 적용한 추정치입니다. ${P.note} 연간 예상 경제 효과에는 온실가스 감축 가치(약 ${krw(P.co2ValueKrw)}만 원)도 포함됩니다.`);
   const note = $('#noteModules'); if (note) note.textContent = `* 3D 모델: 전체 ${(factory.building && factory.building.buildings) ? new Set(factory.building.buildings.map(b => b.building)).size : 1}개 동 · 모듈 ${moduleSpec(factory.moduleCount)} (도면 기준) · 현장 공개 용량 ${f(SITE.capacityKw)} kW`;
   let links = $('#ecoLinks');
   if (!links) { links = document.createElement('div'); links.id = 'ecoLinks'; links.style.cssText = 'display:grid;gap:8px;margin-top:12px'; panel.querySelector('.rassump').after(links); }
-  links.innerHTML = `<a class="btn btn-sky" style="justify-content:center" href="${SITE.link}">절감 내역 자세히 보기 →</a>
-    <a class="btn btn-ghost" style="justify-content:center" href="analysis.html?preset=${SITE.id}#calculator">내 현장 조건으로 계산해 보기</a>`;
+  links.innerHTML = `<a class="btn btn-sky" style="justify-content:center" href="${SITE.link}">절감 내역 보기</a>
+    <a class="btn btn-ghost" style="justify-content:center" href="analysis.html?preset=${SITE.id}#calculator">이 사례와 계산기 비교</a>`;
 }
 
 
@@ -446,7 +446,7 @@ function runIntro() {
   const ov = ovMap.t1; const h1 = ov && ov.inner.querySelector('h1');
   const finish = () => { stage.classList.remove('intro', 'intro-lines', 'intro-video'); stage.classList.add('intro-done'); window.__srIntroDone && window.__srIntroDone(); };
   if (h1 && !h1.querySelector('.il')) h1.innerHTML = h1.innerHTML.split(/<br\s*\/?>/i).map(l => `<span class="il">${l.trim()}</span>`).join('');
-  const skip = !h1 || reduce || state.p > 0.02 || /[?&]nointro(=|&|$)/.test(location.search) || stage.classList.contains('intro-done');
+  const skip = !stage.classList.contains('intro') || !h1 || reduce || state.p > 0.02 || /[?&]nointro(=|&|$)/.test(location.search) || stage.classList.contains('intro-done');
   if (skip) { finish(); return false; }
   stage.classList.add('intro');
   const sr = stage.getBoundingClientRect(), r = h1.getBoundingClientRect();

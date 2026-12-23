@@ -44,7 +44,7 @@ export function mountCalculator(root, { prefill = {} } = {}) {
   const kindSel = h('select', { class: 'ec-select', 'aria-label': '계약종별 구분', onchange: e => { state.sel.kind = e.target.value; pickFirst(); render(); } });
   const tariffSel = h('select', { class: 'ec-select', 'aria-label': '전압·선택요금', onchange: e => { input.tariffId = e.target.value; render(); } });
   const useManual = h('button', { type: 'button', class: 'ec-link', onclick: () => { input.tariffId = input.tariffId ? null : (tariffSel.value || DEFAULT_TARIFF); render(); } });
-  const presetBtn = h('button', { type: 'button', class: 'ec-link', onclick: () => { applyPreset('hyosung'); render(); } }, '실제 현장 조건 불러오기 — 효성 전주공장 (1,530 kW · 산업용(을) 고압A 선택Ⅱ)');
+  const presetBtn = h('button', { type: 'button', class: 'ec-link', onclick: () => { applyPreset('hyosung'); render(); } }, '현장 예시 불러오기 · 효성 전주공장 (1,530 kW · 산업용(을) 고압A 선택Ⅱ)');
   const compare = h('div', { class: 'ec-compare' });
   // ── 시세 (assets/data/market.json, 전력거래소 공개 데이터 자동 수집) — 발전판매 SMP·REC 기본값
   const market = { data: null, basis: 'avg365' };   // avg365 | avg30 | today | manual
@@ -85,18 +85,19 @@ export function mountCalculator(root, { prefill = {} } = {}) {
       assumpInputs[d.key] = inp;
       return h('div', { class: 'ec-arow', 'data-key': d.key, title: d.note }, h('span', { class: 'ec-alabel' }, d.label, h('span', { class: 'ec-badge', 'data-key': d.key })), h('div', { class: 'ec-unitwrap' }, inp, h('span', { class: 'ec-unit' }, d.unit)));
     }))));
-  const resetBtn = h('button', { type: 'button', class: 'ec-link', onclick: () => { Object.assign(a, defaults()); for (const d of ASSUMPTIONS) assumpInputs[d.key].value = d.value; market.basis = 'manual'; render(); } }, '데모 가정값으로 되돌리기');
+  const resetBtn = h('button', { type: 'button', class: 'ec-link', onclick: () => { Object.assign(a, defaults()); for (const d of ASSUMPTIONS) assumpInputs[d.key].value = d.value; market.basis = 'manual'; render(); } }, '기본값으로 되돌리기');
 
   // ── 3. 결과
+  const saleNote = h('p', { class: 'ec-sale-note' });
   const badge = h('div', { class: 'ec-rbadge' });
   const tiles = h('div', { class: 'ec-tiles' });
   const breakdown = h('div', { class: 'ec-break' });
   const chart = h('div', { class: 'ec-chart', role: 'img' });
-  const tableWrap = h('div', { class: 'ec-table', hidden: '' });
+  const tableWrap = h('div', { class: 'ec-table', id: 'annualResults', role: 'region', 'aria-label': '연차별 계산 결과', tabindex: '0', hidden: '' });
   const tableBtn = h('button', { type: 'button', class: 'ec-link', onclick: () => { state.showTable = !state.showTable; render(); } });
   const errors = h('div', { class: 'ec-errors', role: 'alert', hidden: '' });
   const detail = h('div', { class: 'ec-detail' });
-  const ctaLink = h('a', { class: 'btn btn-sky', href: 'contact.html' }, '이 조건으로 무료 정밀 분석 신청 →');
+  const ctaLink = h('a', { class: 'btn btn-sky', href: 'contact.html' }, '이 조건으로 무료 상담 신청');
 
   root.innerHTML = '';
   root.append(
@@ -106,14 +107,14 @@ export function mountCalculator(root, { prefill = {} } = {}) {
         h('div', { class: 'ec-modes' }, modeBtns),
         capRow, areaRow, unitToggle, presetBtn,
         tariffBox, marketBox,
-        h('details', { class: 'ec-details' }, h('summary', {}, '2. 계산 가정값 보기·수정 ', h('span', { class: 'ec-sum-note' }, '(전부 바꿀 수 있습니다)')), assumpBody, resetBtn),
+        h('details', { class: 'ec-details' }, h('summary', {}, '2. 계산 조건 ', h('span', { class: 'ec-sum-note' }, '기본값 확인·변경')), assumpBody, resetBtn),
       ),
       h('div', { class: 'ec-right' },
         h('div', { class: 'ec-sec-t' }, '3. 결과 ', badge),
-        errors, tiles, compare, breakdown, chart, detail,
+        errors, saleNote, tiles, compare, breakdown, chart, detail,
         h('div', { class: 'ec-actions' }, tableBtn, ctaLink),
         tableWrap,
-        h('p', { class: 'ec-foot' }, `* 참고용 추정치입니다. 요금 단가 출처: ${TARIFF_SOURCE}. 기본요금(계약전력 기준)은 태양광으로 줄지 않으므로 절감에 넣지 않았습니다. 발전판매 수익은 부가세 별도이며 REC 단가(원/REC)는 1,000으로 나눠 원/kWh 로 환산합니다. 투자비 원단위는 데모값이며 모듈·인버터 교체비는 운영비에 포함하지 않았습니다. 발전 시간 분포는 전형적 프로파일 가정이며, 실제 사업성은 현장 조사와 최근 12개월 명세로 확정합니다.`),
+        h('p', { class: 'ec-foot' }, `* 참고용 추정치입니다. 요금 단가 출처: ${TARIFF_SOURCE}. 기본요금 변동과 모듈·인버터 교체비는 제외했습니다. 판매 수입은 부가세 별도이며 REC 가중치 1.0을 가정합니다. 실제 발전량과 절감액은 현장 조건과 전기 사용 내역에 따라 달라집니다.`),
       ),
     ),
   );
@@ -145,47 +146,57 @@ export function mountCalculator(root, { prefill = {} } = {}) {
     for (const d of ASSUMPTIONS) {
       const b = assumpBody.querySelector(`.ec-badge[data-key="${d.key}"]`);
       const isMk = mk.includes(d.key);
-      b.textContent = isMk ? '시세' : dk.has(d.key) ? '데모' : '수정됨'; b.classList.toggle('on', isMk || !dk.has(d.key));
+      b.textContent = isMk ? '시세' : dk.has(d.key) ? '기본' : '수정'; b.classList.toggle('on', isMk || !dk.has(d.key));
       const row = assumpBody.querySelector(`.ec-arow[data-key="${d.key}"]`);
       row.classList.toggle('off', d.key === 'priceKrwPerKwh' && input.mode === 'self' && !manual);
     }
     const edited = ASSUMPTIONS.length - dk.size - mk.filter(k => !dk.has(k)).length;
-    badge.textContent = (mk.length && input.mode === 'sell' ? 'SMP·REC 시세 기준 · ' : '') + (edited ? `가정 ${edited}개 수정 · 나머지 데모값` : '나머지 데모 가정값');
+    badge.textContent = (mk.length && input.mode === 'sell' ? 'SMP·REC 시세 기준 · ' : '') + (edited ? `가정 ${edited}개 변경` : '기본값으로 계산');
 
     const r = compute(input, a);
+    ctaLink.hidden = !r.ok;
     if (!r.ok) {
+      ctaLink.removeAttribute('href');
+      saleNote.hidden = compare.hidden = tableBtn.hidden = true;
+      state.showTable = false;
       errors.hidden = false; errors.innerHTML = r.errors.map(e => `<div>· ${e}</div>`).join('');
       tiles.innerHTML = ''; breakdown.innerHTML = ''; chart.innerHTML = ''; detail.innerHTML = ''; tableWrap.hidden = true; return;
     }
     errors.hidden = true;
     const sell = r.mode === 'sell';
+    saleNote.hidden = false;
+    saleNote.textContent = sell
+      ? '판매 수입은 운영비를 빼기 전 금액입니다. 실제 수입은 전력 판매 계약과 공급인증서 발급 조건에 따라 달라집니다.'
+      : a.selfUseRatio < 100
+        ? '직접 쓴 전기만큼 전기요금을 아낍니다. 회수기간과 누적 순수익에는 남는 전기 ' + (100 - a.selfUseRatio) + '%를 모두 판매한다고 가정한 수입도 포함합니다.'
+        : '발전한 전기를 모두 직접 쓰는 조건입니다. 실제 절감액은 시간대별 전기 사용량에 따라 다릅니다.';
     const N = r.years.length;
-    const savingLabel = sell ? '연간 판매 수익 (1년차 · 부가세 별도)' : '연간 전기요금 절감 (1년차 · 청구금액 기준)';
+    const savingLabel = sell ? '첫해 예상 판매 수입 (부가세 별도)' : '첫해 예상 절감액 (청구금액 기준)';
     const savingSub = sell ? `${fmt.int(r.saleUnit)} 원/kWh` : (r.tariff ? `${r.tariff.name} · 유효 단가 ${fmt.dec(r.unitPrice, 1)} 원/kWh (부가세·기금 포함)` : `자가소비 ${fmt.int(r.year1.self / r.year1.gen * 100)}% · 잉여 판매 ${fmt.krw(r.year1.sale)}`);
+    const P = state.preset && !sell && Math.round(r.capacityKw) === state.preset.capacityKw && input.tariffId === state.preset.tariffId ? state.preset : null;
     tiles.innerHTML = [
       ['연간 예상 발전량 (1년차)', fmt.mwh(r.year1.gen), `${fmt.int(r.capacityKw)} kW 기준 · 자가소비 ${sell ? 0 : a.selfUseRatio}%`],
       [savingLabel, fmt.krw(sell ? r.year1.sale : r.year1.saving), savingSub],
       ['투자 회수기간 (누적 현금흐름)', fmt.years(r.paybackYears), `투자비 ${fmt.krw(r.capex)} (원단위 ${fmt.int(a.capexKrwPerKw / 10000)}만 원/kW) · 운영비·출력 감소·요금 상승 반영`],
       [`${N}년 누적 순수익`, fmt.krw(r.totals.cumProject), `운영비 차감 · IRR ${fmt.pct(r.irr)} · NPV ${fmt.krw(r.npv)}`],
-    ].map(([k, v, s], i) => `<div class="ec-tile${i === 2 || i === 3 ? ' hi' : ''}"><div class="ec-tk">${k}</div><div class="ec-tv">${v}</div><div class="ec-ts">${s}</div></div>`).join('');
+    ].slice(0, P ? 2 : 4).map(([k, v, s], i) => `<div class="ec-tile${i === 2 || i === 3 ? ' hi' : ''}"><div class="ec-tk">${k}</div><div class="ec-tv">${v}</div><div class="ec-ts">${s}</div></div>`).join('');
 
     // 실제 현장 대조 (프리셋 조건과 같을 때만)
-    const P = state.preset && !sell && Math.round(r.capacityKw) === state.preset.capacityKw && input.tariffId === state.preset.tariffId ? state.preset : null;
     if (P) {
       const pub = P.published, est = r.year1.saving, diff = (est - pub.annualSavingKrw) / pub.annualSavingKrw;
       compare.innerHTML = `<div class="ec-ct">실제 현장 대조 — ${P.name} (${P.completed} 준공)</div>
         <div class="ec-cmp-grid">
-          <div><div class="ec-tk">현장 분석·실측치 (공개)</div><div class="ec-tv">${fmt.krw(pub.annualSavingKrw)}<span class="ec-unit">/년</span></div><div class="ec-ts">${pub.basis}</div></div>
+          <div><div class="ec-tk">현장 보고서의 연간 예상 절감액</div><div class="ec-tv">${fmt.krw(pub.annualSavingKrw)}<span class="ec-unit">/년</span></div><div class="ec-ts">${pub.basis}</div></div>
           <div><div class="ec-tk">이 계산기 추정</div><div class="ec-tv">${fmt.krw(est)}<span class="ec-unit">/년</span></div><div class="ec-ts">전형적 발전 시간 분포 가정 · 차이 ${(diff * 100).toFixed(1)}%</div></div>
         </div>
-        <div class="ec-ts">실측 시간대 배분(${pub.tou.month}): 경부하 ${fmt.int(pub.tou.light.kwh)} · 중간 ${fmt.int(pub.tou.mid.kwh)} · 최대 ${fmt.int(pub.tou.peak.kwh)} kWh → 월 ${fmt.krw(pub.monthSavingKrw)}. <a href="${P.link}">현장 절감 내역 보기 →</a></div>`;
+        <div class="ec-ts">월 실측 발전량을 시간대별로 배분(${pub.tou.month}): 경부하 ${fmt.int(pub.tou.light.kwh)} · 중간 ${fmt.int(pub.tou.mid.kwh)} · 최대 ${fmt.int(pub.tou.peak.kwh)} kWh. 보고서의 월 예상 절감액은 ${fmt.krw(pub.monthSavingKrw)}입니다. ${pub.note} <a href="${P.link}">현장 절감 내역 보기</a></div>`;
     } else compare.innerHTML = '';
     // 실제 현장 프리셋에서는 투자비·회수기간(현장 견적 기준, 비공개)을 표시하지 않는다
     const hideInvest = !!P;
-    tiles.querySelectorAll('.ec-tile').forEach((t, i) => { t.hidden = hideInvest && i >= 2; });
+    compare.hidden = !P;
     chart.hidden = detail.hidden = tableBtn.hidden = hideInvest;
-    if (hideInvest) { tableWrap.hidden = true; }
-    if (hideInvest && !tiles.querySelector('.ec-hide-note')) tiles.insertAdjacentHTML('beforeend', '<div class="ec-ts ec-hide-note" style="grid-column:1/-1">* 투자비·회수기간은 현장 견적 기준이라 실제 현장 대조에서는 표시하지 않습니다. 내 현장 조건(용량·요금제)으로 바꾸면 다시 계산됩니다.</div>');
+    if (hideInvest) { state.showTable = false; saleNote.hidden = true; }
+    if (hideInvest) tiles.insertAdjacentHTML('beforeend', '<div class="ec-ts ec-hide-note" style="grid-column:1/-1">* 투자비·회수기간은 현장 견적 기준이라 실제 현장 대조에서는 표시하지 않습니다. 내 현장 조건(용량·요금제)으로 바꾸면 다시 계산됩니다.</div>');
 
     // 시간대별 절감 내역 (요금제 선택 시)
     if (r.tariff && r.tariff.year1) {
@@ -196,7 +207,7 @@ export function mountCalculator(root, { prefill = {} } = {}) {
       const cell = x => `<td>${fmt.mwh(x.kwh)}</td><td>${fmt.krw(x.krw)}</td>`;
       breakdown.innerHTML = `
         <div class="ec-ct">1년차 절감 내역 — ${r.tariff.name} <span class="ec-sum-note">(자가소비 ${fmt.mwh(b.kwh)})</span></div>
-        <div class="ec-table ec-table-in"><table><thead><tr><th>계절</th>${bands.map(bd => `<th colspan="2">${BAND_LABEL[bd]}</th>`).join('')}<th>전력량요금 절감</th></tr></thead><tbody>
+        <div class="ec-table ec-table-in" tabindex="0" role="region" aria-label="계절별 절감 내역"><table><thead><tr><th>계절</th>${bands.map(bd => `<th colspan="2">${BAND_LABEL[bd]}</th>`).join('')}<th>전력량요금 절감</th></tr></thead><tbody>
           ${SEASONS.map(se => `<tr><td class="l">${SEASON_LABEL[se]}</td>${bands.map(bd => cell(b.bands[se][bd])).join('')}<td><b>${fmt.krw(bands.reduce((s, bd) => s + b.bands[se][bd].krw, 0))}</b></td></tr>`).join('')}
           <tr class="sum"><td class="l">연간 합계</td>${bands.map(bd => cell(tot[bd])).join('')}<td><b>${fmt.krw(b.energy)}</b></td></tr>
         </tbody></table></div>
@@ -210,8 +221,22 @@ export function mountCalculator(root, { prefill = {} } = {}) {
           <div class="ec-drow tot"><span>1년차 총 절감 (청구금액 기준)</span><b>${fmt.krw(b.total)}</b></div>
           ${r.year1.sale > 0 ? `<div class="ec-drow"><span>+ 잉여 전력 판매 (자가소비 외 ${100 - a.selfUseRatio}%)</span><b>${fmt.krw(r.year1.sale)}</b></div>` : ''}
         </div>
-        <div class="ec-ts">※ 기본요금(${r.tariff.basic.toLocaleString('ko-KR')}원/kW × 요금적용전력)은 태양광으로 줄지 않아 제외. 역률요금·할증은 반영하지 않음. 토요일 최대부하→중간부하, 공휴일→경부하 계량 규칙 반영${r.tariff.name.includes('산업용 (을)') ? ', 봄·가을 주말 11~14시 50% 할인 반영' : ''}.</div>`;
+        <div class="ec-ts">※ 기본요금(${r.tariff.basic.toLocaleString('ko-KR')}원/kW × 요금적용전력)은 변동이 없다고 가정해 제외. 역률요금·할증은 반영하지 않음. 토요일 최대부하→중간부하, 공휴일→경부하 계량 규칙 반영${r.tariff.name.includes('산업용 (을)') ? ', 봄·가을 주말 11~14시 50% 할인 반영' : ''}.</div>`;
     } else breakdown.innerHTML = '';
+
+    // 사례를 볼 때는 해당 현장의 비공개 항목과 계산기 기본값을 혼동하지 않도록 분리한다.
+    if (hideInvest) {
+      chart.replaceChildren();
+      chart.removeAttribute('aria-label');
+      detail.replaceChildren();
+      tableWrap.replaceChildren();
+      tableWrap.hidden = true;
+      tableBtn.setAttribute('aria-expanded', 'false');
+      ctaLink.href = 'contact.html?topic=self#form';
+      ctaLink.textContent = '자가소비 태양광 상담 신청';
+      return;
+    }
+    ctaLink.textContent = '이 조건으로 무료 상담 신청';
 
     // 누적 현금흐름 차트 (SVG)
     const W = 640, H = 220, pl = 48, pr = 12, pt = 14, pb = 28;
@@ -235,6 +260,8 @@ export function mountCalculator(root, { prefill = {} } = {}) {
       <div class="ec-drow"><span>균등화 발전원가 (LCOE)</span><b>${r.lcoe != null ? fmt.dec(r.lcoe, 0) + ' 원/kWh' : '—'}</b></div>
       <div class="ec-drow"><span>${N}년 총 발전량 · 총 수익</span><b>${fmt.mwh(r.totals.gen)} · ${fmt.krw(r.totals.income)}</b></div>`;
 
+    tableBtn.setAttribute('aria-controls','annualResults');
+    tableBtn.setAttribute('aria-expanded', String(state.showTable));
     tableBtn.textContent = state.showTable ? '연차별 표 닫기' : '연차별 표 보기';
     tableWrap.hidden = !state.showTable;
     if (state.showTable) {

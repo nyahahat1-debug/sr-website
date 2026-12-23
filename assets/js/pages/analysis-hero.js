@@ -14,7 +14,7 @@ function fill(a, marketNote) {
   set('exCapex', fmt.krw(r.capex).replace(' 원', ''));
   set('exPayback', r.paybackYears == null ? '분석 기간 내 회수 안 됨' : fmt.dec(r.paybackYears, 1));
   const d = defaults();
-  set('exNote', `* 아래 계산기와 같은 식·데모 가정값(연 ${fmt.int(d.yieldKwhPerKw)} kWh/kW, 자가소비 ${d.selfUseRatio}%, 투자비 ${fmt.int(d.capexKrwPerKw / 10000)}만 원/kW, 운영비 ${d.opexRate}%/년${marketNote})으로 계산한 예시입니다. 절감액은 청구금액 기준(부가세·전력산업기반기금 포함)이고, 회수기간은 운영비·출력 감소·요금 상승을 반영한 누적 현금흐름 기준입니다. 현장별 조건(일사량·지붕 상태·요금제·계통 여건)에 따라 수치는 달라지며, 정확한 분석은 현장 확인 후 제공해 드립니다.`);
+  set('exNote', `1kW당 연 ${fmt.int(d.yieldKwhPerKw)}kWh 발전, 자가소비 ${d.selfUseRatio}%, 투자비 ${fmt.int(d.capexKrwPerKw / 10000)}만 원/kW, 운영비 ${d.opexRate}%/년${marketNote} 기준입니다. 절감액은 부가세·기금을 포함합니다. 회수기간에는 남는 전기를 모두 판매하는 조건과 운영비, 출력 감소, 요금 상승을 반영했습니다. 실제 견적과 다를 수 있습니다.`);
 }
 try {
   fill(defaults(), '');

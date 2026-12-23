@@ -179,13 +179,27 @@ async function fillValid(page) {
     const href = decodeURIComponent(await p.$eval('.ec-actions a', e => e.getAttribute('href')));
     ok(href.includes(`절감(청구금액 기준) ${exSave} 원/년`) && href.includes(`회수 ${exPay}년(누적 현금흐름 기준)`), '문의 링크 요약 = 화면 값');
     await p.screenshot({ path: path.join(OUT, 'analysis-card.png'), scale: 'css' });
+    const cap = p.locator('.ec-left .ec-num').first();
+    await cap.fill('0');
+    ok(await p.locator('.ec-errors').isVisible() && !await p.locator('.ec-actions a').isVisible()
+      && !await p.getAttribute('.ec-actions a', 'href'), '입력 오류 시 이전 계산 결과로 상담 신청 차단');
+    await cap.fill('500');
+    ok(await p.locator('.ec-actions a').isVisible() && await p.getAttribute('.ec-actions a', 'href'),
+      '입력 수정 후 상담 신청 복원');
+    await p.locator('.ec-actions button').tap();
+    await p.locator('.ec-left button', { hasText: '현장 예시 불러오기' }).tap();
+    ok(await p.locator('#annualResults').isHidden() && await p.locator('.ec-tile').count() === 2
+      && await p.getAttribute('.ec-actions a', 'href') === 'contact.html?topic=self#form',
+      '현장 사례는 개인 계산 결과나 연차별 금액을 전달하지 않음');
     await p.close();
   }
   // ── E. 메인에서 신청서까지 (문의는 전송하지 않음)
   console.log('E. 모바일 메뉴·자가진단·바로가기');
   {
     const p = await ctx.newPage();
-    await p.goto(BASE + 'index.html?nogate&nointro&nowebgl');
+    await p.goto(BASE + 'index.html?nowebgl');
+    ok(!await p.locator('#gate').count() && await p.locator('.st-btns a[href="#diagnose"]').isVisible()
+      && await p.locator('.st-btns a[href="analysis.html#calculator"]').isVisible(), '첫 방문에서 진단·계산기 바로가기 노출');
     await p.evaluate(() => scrollTo({ top: 1400, behavior: 'instant' }));
     // locator.tap()은 고정 헤더를 화면 중앙으로 옮기려고 페이지를 먼저 스크롤한다.
     const menu = await p.locator('.nav-toggle').boundingBox();
@@ -204,13 +218,19 @@ async function fillValid(page) {
     const bars = await p.locator('.dx-bfill').evaluateAll(nodes => nodes.map(el =>
       Math.round(100 * el.getBoundingClientRect().width / el.parentElement.getBoundingClientRect().width)));
     ok(bars.join() === '86,85,49', '추천 점수에 맞게 막대 표시');
+    await p.locator('#dxForm [data-v="none"]').tap();
+    ok(await p.locator('#dxResult').isHidden() && await p.locator('.chip[aria-pressed=true]').count() === 6, '조건을 바꾸면 이전 진단 숨김');
+    await p.locator('#dxRun').tap();
+    ok((await p.textContent('.dx-rhead')).includes('수전합리화'), '여유 공간이 거의 없으면 태양광 설치 추천 보류');
+    await p.locator('#dxForm [data-v="large"]').tap();
+    await p.locator('#dxRun').tap();
     await p.locator('#dxResult a').tap();
     await p.waitForURL('**/contact.html#dx=*');
     await p.waitForFunction(() => document.querySelector('#form').getBoundingClientRect().top < 110);
     ok(await p.inputValue('#fld-4') === '공장' && await p.inputValue('#fld-5') === '자가소비 태양광'
       && await p.inputValue('#fld-6') === '100~500만원', '사업장·추천 분야·자가진단 요금 구간 유지');
     const memo = await p.inputValue('#fld-7');
-    ok(['86점', '산업용 고압(을)', '500kW 미만', '낮 시간 사용 많음', '지붕·부지 넓음'].every(t => memo.includes(t))
+    ok(['86점', '산업용 고압', '500kW 미만', '낮 시간 사용 많음', '지붕·부지 넓음'].every(t => memo.includes(t))
       && !await p.inputValue('#fldCalc'), '진단 조건·결과를 계산기 데이터와 분리');
     await p.goto(BASE + 'analysis.html');
     await p.locator('.ph-cta a[href="#calculator"]').tap();

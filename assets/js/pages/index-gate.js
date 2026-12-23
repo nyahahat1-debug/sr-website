@@ -1,9 +1,9 @@
 (function(){
   var g=document.getElementById('gate'); if(!g)return;
-  var done=function(){ try{sessionStorage.setItem('srGateSeen','1');}catch(e){} document.documentElement.classList.remove('gate-open'); window.__srGateDone&&window.__srGateDone(); };
-  var skip=/[?&]nogate(=|&|$)/.test(location.search), force=/[?&]gate(=|&|$)/.test(location.search), seen=false;
-  try{ seen=sessionStorage.getItem('srGateSeen')==='1'; }catch(e){}
-  if(skip||(seen&&!force)){ g.remove(); done(); return; }
+  var done=function(){ document.documentElement.classList.remove('gate-open'); window.__srGateDone&&window.__srGateDone(); };
+  // 첫 방문에도 바로 내용을 보여 준다. 기존 영상 도입부는 ?gate 로 재생한다.
+  var query=new URLSearchParams(location.search);
+  if(!query.has('gate')||query.has('nogate')){ g.remove(); done(); return; }
   document.documentElement.classList.add('gate-open');
   g.classList.add('in');                                               // 등장·회전은 CSS 애니메이션
   var btn=document.getElementById('gEnter'), leaving=false;

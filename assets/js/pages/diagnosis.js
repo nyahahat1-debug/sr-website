@@ -18,6 +18,8 @@ function score(s){
     rat+={under500:34,px:16}[s.peak]||0;
     rat+={b4:24,b3:18,b2:9,b1:3,bx:12}[s.bill]||0;
   }
+  // 여유 공간이 거의 없으면 지붕·부지를 확인하기 전까지 설치를 권하지 않는다.
+  if(s.space==='none'){self=0;sell=0;}
   const cap=v=>Math.min(100,Math.round(v));
   return[{id:'self',name:'자가소비 태양광',score:cap(self)},{id:'sell',name:'태양광 발전(판매)',score:cap(sell)},{id:'rat',name:'수전합리화',score:cap(rat),status:rs}];
 }
@@ -26,7 +28,7 @@ export function diagnose(state) {
   const ranked=score(state).sort((a,b)=>b.score-a.score);
   let lead=ranked[0];
   if(lead.id==='rat'&&(lead.status==='already'||lead.status==='peak'))lead=ranked.find(r=>r.id!=='rat')||lead;
-  const weak=lead.score<32;
+  const weak=lead.score<32 || (lead.id==='rat' && state.contract!=='highV');
   return { ranked, lead, weak };
 }
 
@@ -34,7 +36,7 @@ export function diagnose(state) {
 const choices = {
   site: { factory: '공장', logistics: '물류·창고', building: '건물·상업시설', land: '유휴 토지', transport: '운수·차고지' },
   bill: { b1: '100만원 미만', b2: '100~500만원', b3: '500~1,500만원', b4: '1,500만원 이상', bx: '모름' },
-  contract: { highV: '산업용 고압(을)', lowV: '산업용 저압(갑)', general: '일반용', cx: '모름' },
+  contract: { highV: '산업용 고압', lowV: '산업용 저압', general: '일반용', cx: '모름' },
   peak: { under500: '500kW 미만', over500: '500kW 이상', px: '모름' },
   daytime: { high: '많음', mid: '보통', low: '적음·야간 위주' },
   space: { large: '넓음', some: '일부 있음', none: '거의 없음' }

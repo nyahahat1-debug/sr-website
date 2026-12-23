@@ -13,7 +13,7 @@ export const SITE_PRESETS = {
     completed: '2025',
     link: 'case-detail.html#savings',
     published: {
-      basis: '2026.04 실측 발전량 × 현행 요금 (기후환경·연료비·부가세·기금 포함)',
+      basis: '연간 예상 발전량과 분석 당시 요금 기준',
       monthGenKwh: 216359.1,     // 2026.04 실측
       monthSavingKrw: 37090000,  // 월 전기료 절감 (추정)
       annualGenKwh: 1979732,     // 연간 예상 발전량 (분석 기준)
