@@ -119,6 +119,53 @@ export function mountCalculator(root, { prefill = {} } = {}) {
     ),
   );
 
+  // 누적 현금흐름 차트: 실제 표시 폭으로 그려 글자가 눌리지 않게 하고, 마우스나 손가락이 닿은 연차의 금액을 보여 준다
+  let chartData = null, chartW = 0, hideTip = () => {};
+  const axisKrw = v => { const m = Math.abs(v), sg = v < 0 ? '-' : ''; return m < 5e3 ? '0' : m >= 1e8 ? sg + (m / 1e8).toFixed(m >= 1e10 ? 0 : 1) + '억' : sg + fmt.int(m / 1e4) + '만'; };
+  function drawChart(r) {
+    chartData = r;
+    const N = r.years.length;
+    chart.innerHTML = '<div class="ec-ct">누적 현금흐름 (투자비 차감, 운영비 반영)</div><div class="ec-cw"></div>';
+    const wrap = chart.lastElementChild;
+    chartW = wrap.clientWidth;
+    const W = chartW || 640, H = 220, pl = 54, pr = 6, pt = 14, pb = 28;
+    const vals = r.years.map(y => y.cumProject);
+    const lo = Math.min(-r.capex, ...vals), hi = Math.max(0, ...vals);
+    const sy = v => pt + (hi - v) / (hi - lo || 1) * (H - pt - pb);
+    const bw = (W - pl - pr) / N, zero = sy(0);
+    const bars = r.years.map((y, i) => { const v = y.cumProject, top = Math.min(sy(v), zero), hgt = Math.abs(sy(v) - zero);
+      return `<rect x="${pl + i * bw + 1}" y="${top}" width="${Math.max(bw - 2, 1)}" height="${Math.max(hgt, 1)}" rx="2" class="${v < 0 ? 'neg' : 'pos'}"/>`; }).join('');
+    const ticks = []; for (let y = 5; y <= N; y += 5) ticks.push(`<text x="${pl + (y - 0.5) * bw}" y="${H - 8}" text-anchor="middle">${y}년</text>`);
+    const yl = [lo, 0, hi].filter((v, i, all) => all.indexOf(v) === i).map(v => `<text x="${pl - 6}" y="${sy(v) + 4}" text-anchor="end">${axisKrw(v)}</text>`).join('');
+    const pbx = r.paybackYears != null ? pl + r.paybackYears * bw : null, flip = pbx > W - 90;
+    const pbLine = pbx != null ? `<line x1="${pbx}" y1="${pt}" x2="${pbx}" y2="${H - pb}" class="pb"/><text x="${pbx + (flip ? -4 : 4)}" y="${pt + 12}" class="pbt"${flip ? ' text-anchor="end"' : ''}>회수 ${r.paybackYears.toFixed(1)}년</text>` : '';
+    wrap.innerHTML = `<svg viewBox="0 0 ${W} ${H}" aria-hidden="true"><rect class="hit" width="${W}" height="${H}"/>${bars}<line x1="${pl}" y1="${zero}" x2="${W - pr}" y2="${zero}" class="zero"/>${yl}${ticks.join('')}${pbLine}</svg><div class="ec-tip" hidden></div>`;
+    chart.setAttribute('aria-label', `누적 현금흐름: ${N}년 후 ${fmt.krw(r.totals.cumProject)}, 회수기간 ${fmt.years(r.paybackYears)}`);
+
+    const [svg, tip] = wrap.children, rects = [...svg.querySelectorAll('.pos,.neg')];
+    let cur = -1;
+    hideTip = () => { cur = -1; tip.hidden = true; rects.forEach(x => x.classList.remove('on')); };
+    const onMove = e => {
+      const b = svg.getBoundingClientRect(), x = (e.clientX - b.left) / b.width * W;
+      const i = Math.max(0, Math.min(N - 1, Math.floor((x - pl) / bw)));
+      if (i === cur) return;
+      cur = i;
+      const y = r.years[i];
+      rects.forEach((el, k) => el.classList.toggle('on', k === i));
+      tip.innerHTML = `<small>${y.y}년차 누적</small><b>${fmt.krw(y.cumProject)}</b><div><span>그해 순수익</span><span>${fmt.krw(y.netProject)}</span></div><div><span>그해 발전량</span><span>${fmt.mwh(y.gen)}</span></div>`;
+      tip.hidden = false;
+      const half = tip.offsetWidth / 2, cx = (pl + (i + 0.5) * bw) / W * b.width;
+      tip.style.left = Math.max(half, Math.min(b.width - half, cx)) + 'px';
+      // 막대를 가리지 않도록 막대 위에 띄우고, 자리가 없으면 그래프 위쪽에 맞춘다
+      tip.style.top = Math.max(0, Math.min(sy(y.cumProject), zero) - tip.offsetHeight - 8) + 'px';
+    };
+    svg.addEventListener('pointermove', onMove);
+    svg.addEventListener('pointerdown', onMove);
+    svg.addEventListener('pointerleave', e => { if (e.pointerType !== 'touch') hideTip(); });
+  }
+  document.addEventListener('pointerdown', e => { if (!chart.contains(e.target)) hideTip(); }, { passive: true });
+  if (typeof ResizeObserver === 'function') new ResizeObserver(() => { const w = chart.lastElementChild; if (chartData && w && Math.abs(w.clientWidth - chartW) > 1) drawChart(chartData); }).observe(chart);
+
   function render() {
     modeBtns.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.mode === input.mode)));
     capRow.hidden = state.useArea; areaRow.hidden = !state.useArea;
@@ -226,6 +273,7 @@ export function mountCalculator(root, { prefill = {} } = {}) {
 
     // 사례를 볼 때는 해당 현장의 비공개 항목과 계산기 기본값을 혼동하지 않도록 분리한다.
     if (hideInvest) {
+      chartData = null;
       chart.replaceChildren();
       chart.removeAttribute('aria-label');
       detail.replaceChildren();
@@ -238,19 +286,7 @@ export function mountCalculator(root, { prefill = {} } = {}) {
     }
     ctaLink.textContent = '이 조건으로 무료 상담 신청';
 
-    // 누적 현금흐름 차트 (SVG)
-    const W = 640, H = 220, pl = 48, pr = 12, pt = 14, pb = 28;
-    const vals = r.years.map(y => y.cumProject);
-    const lo = Math.min(-r.capex, ...vals), hi = Math.max(0, ...vals);
-    const sy = v => pt + (hi - v) / (hi - lo || 1) * (H - pt - pb);
-    const bw = (W - pl - pr) / N, zero = sy(0);
-    const bars = r.years.map((y, i) => { const v = y.cumProject; const x = pl + i * bw; const top = Math.min(sy(v), zero), hgt = Math.abs(sy(v) - zero);
-      return `<rect x="${x + 1}" y="${top}" width="${Math.max(bw - 2, 1)}" height="${Math.max(hgt, 1)}" rx="2" class="${v < 0 ? 'neg' : 'pos'}"><title>${y.y}년차 누적 ${fmt.krw(v)}</title></rect>`; }).join('');
-    const ticks = []; for (let y = 5; y <= N; y += 5) ticks.push(`<text x="${pl + (y - 0.5) * bw}" y="${H - 8}" text-anchor="middle">${y}년</text>`);
-    const yl = [lo, 0, hi].map(v => `<text x="${pl - 6}" y="${sy(v) + 4}" text-anchor="end">${fmt.krw(v).replace(' 원', '')}</text>`).join('');
-    const pbLine = r.paybackYears != null ? `<line x1="${pl + r.paybackYears * bw}" y1="${pt}" x2="${pl + r.paybackYears * bw}" y2="${H - pb}" class="pb"/><text x="${pl + r.paybackYears * bw + 4}" y="${pt + 12}" class="pbt">회수 ${r.paybackYears.toFixed(1)}년</text>` : '';
-    chart.innerHTML = `<div class="ec-ct">누적 현금흐름 (투자비 차감, 운영비 반영)</div><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-label="연차별 누적 현금흐름">${bars}<line x1="${pl}" y1="${zero}" x2="${W - pr}" y2="${zero}" class="zero"/>${yl}${ticks.join('')}${pbLine}</svg>`;
-    chart.setAttribute('aria-label', `누적 현금흐름: ${N}년 후 ${fmt.krw(r.totals.cumProject)}, 회수기간 ${fmt.years(r.paybackYears)}`);
+    drawChart(r);
 
     detail.innerHTML = `
       <div class="ec-drow"><span>투자비</span><b>${fmt.krw(r.capex)}</b></div>

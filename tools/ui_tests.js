@@ -193,6 +193,40 @@ async function fillValid(page) {
       '현장 사례는 개인 계산 결과나 연차별 금액을 전달하지 않음');
     await p.close();
   }
+  // ── D-2. 그래프 말풍선: 마우스를 올린 위치의 값이 나오는지
+  console.log('D-2. 그래프 말풍선');
+  {
+    const pc = await browser.newContext({ viewport: { width: 1280, height: 800 }, locale: 'ko-KR' });
+    for (const [file, id] of [['index.html', '#mkHome'], ['analysis.html', '#mkChart']]) {
+      const p = await pc.newPage();
+      await p.goto(BASE + file); await p.waitForSelector(id + ' svg', { state: 'attached' });
+      for (const tab of await p.locator(id + ' .mk-tab').all()) {
+        await tab.evaluate(e => e.click());
+        await p.$eval(id + ' svg', e => e.scrollIntoView({ block: 'center', behavior: 'instant' }));
+        await p.waitForTimeout(300);
+        const b = await p.locator(id + ' svg').boundingBox(), seen = new Set();
+        for (const f of [.2, .5, .8]) { await p.mouse.move(b.x + b.width * f, b.y + b.height / 2, { steps: 2 }); if (await p.locator(id + ' .mk-tip').isVisible()) seen.add(await p.locator(id + ' .mk-tip').innerText()); }
+        ok(seen.size === 3 && [...seen].every(t => /\d원\//.test(t)), `${file} 시세 그래프 · ${await tab.textContent()}: 위치마다 가격 표시`);
+        await p.mouse.move(2, 2);
+        ok(await p.locator(id + ' .mk-tip').isHidden(), '  벗어나면 사라짐');
+      }
+      await p.close();
+    }
+    const p = await pc.newPage();
+    await p.goto(BASE + 'analysis.html'); await p.waitForSelector('.ec-chart svg');
+    await p.locator('.ec-actions button').click();
+    const table = await p.$$eval('#annualResults tbody tr', rs => rs.map(r => r.lastElementChild.textContent));
+    await p.$eval('.ec-chart', e => e.scrollIntoView({ block: 'center', behavior: 'instant' }));
+    await p.waitForTimeout(300);
+    const bars = await p.$$eval('.ec-chart .pos, .ec-chart .neg', rs => rs.map(r => { const b = r.getBoundingClientRect(); return b.x + b.width / 2; }));
+    const b = await p.locator('.ec-chart svg').boundingBox(), tips = [];
+    for (const x of bars) { await p.mouse.move(x, b.y + b.height / 2); tips.push(await p.locator('.ec-tip b').innerText()); }
+    ok(table.length === 20 && JSON.stringify(tips) === JSON.stringify(table), '계산기 그래프: 20개 연차 말풍선 = 연차별 표의 누적 금액');
+    ok(await p.$eval('.ec-chart svg', e => { const l = e.getBoundingClientRect().left; return [...e.querySelectorAll('text')].every(t => t.getBoundingClientRect().left >= l); }), '계산기 그래프: 왼쪽 금액이 잘리지 않음');
+    await p.mouse.move(2, 2);
+    ok(await p.locator('.ec-tip').isHidden(), '계산기 그래프: 벗어나면 사라짐');
+    await pc.close();
+  }
   // ── E. 메인에서 신청서까지 (문의는 전송하지 않음)
   console.log('E. 모바일 메뉴·자가진단·바로가기');
   {
